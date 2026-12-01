@@ -1,0 +1,39 @@
+name: Build NatkitPodfair
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bongkar sumber (bila diunggah sebagai ZIP)
+        run: |
+          if [ -f NatkitPodfair-src.zip ]; then unzip -o -q NatkitPodfair-src.zip; fi
+          ls
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Unduh efek suara CC0
+        run: python3 tools/fetch_sfx.py
+      - name: Build APK
+        run: gradle :app:assembleRelease --no-daemon --stacktrace
+      - name: Siapkan APK
+        run: cp app/build/outputs/apk/release/app-release.apk NatkitPodfair.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NatkitPodfair-apk
+          path: NatkitPodfair.apk
+      - name: Terbitkan di Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: NatkitPodfair build ${{ github.run_number }}
+          files: NatkitPodfair.apk
